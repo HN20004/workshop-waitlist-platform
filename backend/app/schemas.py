@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 from typing import Optional
-from models import RegistrationStatus
+from app.models import RegistrationStatus
 
 class RegisterRequest(BaseModel):
     full_name: str
@@ -15,9 +15,7 @@ class RegistrationResponse(BaseModel):
     cancellation_token: str
     waitlist_position: Optional[int] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class WorkshopStatusResponse(BaseModel):
     id: int
