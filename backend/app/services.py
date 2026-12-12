@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models import Registration, Workshop, RegistrationStatus
-from app.schemas import RegisterRequest, RegistrationResponse
+from app.schemas import RegisterRequest, RegistrationResponse, WorkshopStatusResponse
 
 
 
@@ -88,6 +88,10 @@ def cancel_registration(
     if not reg:
         return None
 
+    # اگر از قبل لغو شده، نباید دوباره پردازش شود
+    if reg.status == RegistrationStatus.CANCELLED:
+        return reg
+
     old_status = reg.status
     workshop_id = reg.workshop_id
 
@@ -110,6 +114,40 @@ def cancel_registration(
             db.commit()
 
     return reg
+
+
+
+def get_workshop_status(db: Session, workshop_id: int) -> WorkshopStatusResponse:
+    workshop = db.query(Workshop).filter(Workshop.id == workshop_id).first()
+    if not workshop:
+        raise ValueError(f"Workshop with id {workshop_id} not found")
+
+    confirmed_count = (
+        db.query(Registration)
+        .filter(
+            Registration.workshop_id == workshop_id,
+            Registration.status == RegistrationStatus.CONFIRMED,
+        )
+        .count()
+    )
+
+    waitlist_count = (
+        db.query(Registration)
+        .filter(
+            Registration.workshop_id == workshop_id,
+            Registration.status == RegistrationStatus.WAITLIST,
+        )
+        .count()
+    )
+
+    return WorkshopStatusResponse(
+        id=workshop.id,
+        title=workshop.title,
+        capacity=workshop.capacity,
+        confirmed_count=confirmed_count,
+        waitlist_count=waitlist_count,
+        is_full=(confirmed_count >= workshop.capacity),
+    )
 
 
 
