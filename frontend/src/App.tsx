@@ -1,15 +1,24 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getWorkshopStatus, registerUser, cancelRegistration } from '@/api';
-import type { WorkshopStatus, RegistrationResponse } from '@/types';
+import type { WorkshopStatus, RegistrationResponse, LocalRegistration } from '@/types';
 import { WorkshopStatusCard } from '@/components/WorkshopStatusCard';
 import { RegisterForm } from '@/components/RegisterForm';
 import { CancelRegistration } from '@/components/CancelRegistration';
-import { Toaster } from 'sonner';
+import { toast, Toaster } from 'sonner';
+import { MyRegistrations } from './components/MyRegistrations';
 
 export function App() {
   const [status, setStatus] = useState<WorkshopStatus | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [myRegistrations, setMyRegistrations] = useState<LocalRegistration[]>(() => {
+    try {
+      const raw = localStorage.getItem('my_registrations');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -50,11 +59,39 @@ export function App() {
   }, []);
 
   const handleRegister = async (fullName: string, phone: string): Promise<RegistrationResponse> => {
-    return await registerUser(1, { full_name: fullName, phone });
+    const res = await registerUser(1, { full_name: fullName, phone });
+    
+    const newEntry: LocalRegistration = {
+      token: res.cancellation_token,
+      fullName,
+      phone,
+      status: res.status,
+      createdAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setMyRegistrations((prev) => {
+      const updated = [newEntry, ...prev];
+      localStorage.setItem('my_registrations', JSON.stringify(updated));
+      return updated;
+    });
+
+    return res;
   };
 
-  const handleCancel = async (token: string): Promise<void> => {
-    await cancelRegistration(token);
+  const handleCancel = async (token: string, name?: string): Promise<void> => {
+    try {
+      await cancelRegistration(token);
+      setMyRegistrations((prev) => {
+        const updated = prev.filter((item) => item.token !== token);
+        localStorage.setItem('my_registrations', JSON.stringify(updated));
+        return updated;
+      });
+      toast.success(name ? `ثبت‌نام ${name} لغو شد` : 'ثبت‌نام لغو شد');
+      await fetchStatus();
+    } catch {
+      toast.error('خطا در لغو ثبت‌نام');
+      throw new Error('Cancel failed');
+    }
   };
 
   return (
@@ -88,6 +125,8 @@ export function App() {
           <CancelRegistration onCancel={handleCancel} onSuccess={fetchStatus} />
         </div>
       </div>
+        <MyRegistrations items={myRegistrations} onCancel={handleCancel} />
+
       <Toaster position="top-center" richColors dir="rtl" />
 
     </main>

@@ -34,6 +34,22 @@ export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
     try {
       const res = await onRegister(fullName, cleanPhone);
       setResult(res);
+      const existing = JSON.parse(localStorage.getItem('my_registrations') || '[]');
+      const newEntry = {
+        token: res.cancellation_token,
+        fullName,
+        phone: cleanPhone,
+        status: res.status,
+        createdAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+      };
+      localStorage.setItem('my_registrations', JSON.stringify([newEntry, ...existing]));
+
+      toast.success(
+        res.status === 'CONFIRMED'
+          ? 'ثبت‌نام با موفقیت انجام شد'
+          : 'در صف انتظار قرار گرفتید'
+      );
+
       setFullName('');
       setPhone('');
       onSuccess();

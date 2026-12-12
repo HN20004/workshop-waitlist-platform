@@ -23,3 +23,11 @@ export interface RegistrationResponse {
   waitlist_position: number | null;
   created_at: string;
 }
+
+export interface LocalRegistration {
+  token: string;
+  fullName: string;
+  phone: string;
+  status: RegistrationStatus;
+  createdAt: string;
+}
