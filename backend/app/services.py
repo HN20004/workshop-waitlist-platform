@@ -96,8 +96,6 @@ def cancel_registration(
     workshop_id = reg.workshop_id
 
     reg.status = RegistrationStatus.CANCELLED
-    db.commit()
-    db.refresh(reg)
 
     if old_status == RegistrationStatus.CONFIRMED:
         oldest_waitlist = (
@@ -111,7 +109,9 @@ def cancel_registration(
         )
         if oldest_waitlist:
             oldest_waitlist.status = RegistrationStatus.CONFIRMED
-            db.commit()
+    
+    db.commit()
+    db.refresh(reg)
 
     return reg
 
