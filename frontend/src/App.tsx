@@ -1,122 +1,94 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState, useCallback } from 'react';
+import { getWorkshopStatus, registerUser, cancelRegistration } from '@/api';
+import type { WorkshopStatus, RegistrationResponse } from '@/types';
+import { WorkshopStatusCard } from '@/components/WorkshopStatusCard';
+import { RegisterForm } from '@/components/RegisterForm';
+import { CancelRegistration } from '@/components/CancelRegistration';
 
-function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const [status, setStatus] = useState<WorkshopStatus | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const data = await getWorkshopStatus(1);
+      setStatus(data);
+      setError(null);
+    } catch {
+      setError('خطا در دریافت اطلاعات کارگاه. اطمینان حاصل کنید بک‌اند در حال اجراست.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let isSubscribed = true;
+
+    getWorkshopStatus(1)
+      .then((data) => {
+        if (isSubscribed) {
+          setStatus(data);
+          setError(null);
+        }
+      })
+      .catch(() => {
+        if (isSubscribed) {
+          setError('خطا در دریافت اطلاعات کارگاه. اطمینان حاصل کنید بک‌اند در حال اجراست.');
+        }
+      })
+      .finally(() => {
+        if (isSubscribed) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isSubscribed = false;
+    };
+  }, []);
+
+  const handleRegister = async (fullName: string, phone: string): Promise<RegistrationResponse> => {
+    return await registerUser(1, { full_name: fullName, phone });
+  };
+
+  const handleCancel = async (token: string): Promise<void> => {
+    await cancelRegistration(token);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+    <main className="min-h-screen bg-slate-100/70 p-4 md:p-8" dir="rtl">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <header className="border-b border-slate-200 pb-4">
+          <h1 className="text-xl font-black text-slate-800">
+            سامانه مدیریت ثبت‌نام و صف انتظار باسلام
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            مدیریت خودکار ظرفیت کارگاه و صف انتظار نوبت‌دهی
           </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        </header>
 
-      <div className="ticks"></div>
+        {error && (
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl flex items-center justify-between">
+            <span>{error}</span>
+            <button
+              onClick={fetchStatus}
+              className="px-3 py-1 bg-rose-600 text-white text-xs rounded-lg hover:bg-rose-700 transition"
+            >
+              تلاش مجدد
+            </button>
+          </div>
+        )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <WorkshopStatusCard status={status} loading={loading} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <RegisterForm onRegister={handleRegister} onSuccess={fetchStatus} />
+          <CancelRegistration onCancel={handleCancel} onSuccess={fetchStatus} />
+        </div>
+      </div>
+    </main>
+  );
 }
 
-export default App
+export default App;
