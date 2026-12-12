@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { WorkshopStatus, RegisterRequest, RegistrationResponse } from './types';
+import type { WorkshopStatus, RegisterRequest, RegistrationResponse } from '@/types';
 
 const API_BASE_URL = 'http://localhost:8000';
 
