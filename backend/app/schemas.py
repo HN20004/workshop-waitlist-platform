@@ -1,11 +1,21 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict,Field, field_validator
 from datetime import datetime
 from typing import Optional
 from app.models import RegistrationStatus
 
 class RegisterRequest(BaseModel):
-    full_name: str
-    phone: str
+    full_name: str = Field(..., min_length=3, max_length=50)
+    phone: str = Field(...)
+
+    @field_validator('phone')
+    @classmethod
+    def validate_phone(cls, v: str) -> str:
+        clean_phone = v.strip()
+        # اعتبارسنجی موبایل ایران (با 09 یا +989)
+        pattern = r"^(09|\+989)\d{9}$"
+        if not re.match(pattern, clean_phone):
+            raise ValueError("شماره تماس وارد شده معتبر نیست (باید شماره موبایل معتبر باشد)")
+        return clean_phone
 
 class RegistrationResponse(BaseModel):
     id: int
