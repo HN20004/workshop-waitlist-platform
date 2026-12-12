@@ -18,3 +18,18 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def seed_initial_data():
+    from app.models import Workshop
+    db = SessionLocal()
+    try:
+        workshop_exists = db.query(Workshop).first()
+        if not workshop_exists:
+            sample_workshop = Workshop(
+                title="کارگاه عملی توسعه نرم‌افزار و معماری مقیاس‌پذیر",
+                capacity=5
+            )
+            db.add(sample_workshop)
+            db.commit()
+    finally:
+        db.close()

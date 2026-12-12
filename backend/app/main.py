@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import Base, engine
+from app.database import Base, engine, seed_initial_data
 from app.routers import workshops
 
 Base.metadata.create_all(bind=engine)
+seed_initial_data()
 
 app = FastAPI(title="Workshop Registration API")
 
