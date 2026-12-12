@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { RegistrationResponse } from '@/types';
 import axios from 'axios';
+import { toast } from 'sonner';
 
 interface Props {
-  onRegister: (fullName: string, email: string) => Promise<RegistrationResponse>;
+  onRegister: (fullName: string, phone: string) => Promise<RegistrationResponse>;
   onSuccess: () => void;
 }
 
@@ -17,10 +18,21 @@ export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const cleanPhone = phone.trim();
+    const phoneRegex = /^(09|\+989)\d{9}$/;
+
+    if (fullName.trim().length < 3) {
+      toast.error("نام و نام خانوادگی باید حداقل ۳ کاراکتر باشد");
+      return;
+    }
+    if (!phoneRegex.test(cleanPhone)) {
+      toast.error("شماره موبایل نامعتبر است (فرمت صحیح: 09123456789)");
+      return;
+    }
     setLoading(true);
 
     try {
-      const res = await onRegister(fullName, phone);
+      const res = await onRegister(fullName, cleanPhone);
       setResult(res);
       setFullName('');
       setPhone('');
@@ -54,14 +66,15 @@ export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">ایمیل یا شماره تماس</label>
+          <label className="block text-sm font-medium text-slate-700 mb-1">شماره تماس (موبایل)</label>
           <input
-            type="text"
+            type="tel"
+            dir="ltr"
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="example@mail.com"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+            placeholder="09123456789"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-right font-mono"
           />
         </div>
 
@@ -86,8 +99,8 @@ export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
             <span className="text-sm font-medium text-slate-600">وضعیت ثبت‌نام:</span>
             <span
               className={`text-xs font-bold px-2.5 py-1 rounded-full ${result.status === 'CONFIRMED'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-amber-100 text-amber-800'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-amber-100 text-amber-800'
                 }`}
             >
               {result.status === 'CONFIRMED' ? 'قطعی شده' : 'در صف انتظار'}

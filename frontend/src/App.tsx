@@ -4,6 +4,7 @@ import type { WorkshopStatus, RegistrationResponse } from '@/types';
 import { WorkshopStatusCard } from '@/components/WorkshopStatusCard';
 import { RegisterForm } from '@/components/RegisterForm';
 import { CancelRegistration } from '@/components/CancelRegistration';
+import { Toaster } from 'sonner';
 
 export function App() {
   const [status, setStatus] = useState<WorkshopStatus | null>(null);
@@ -87,6 +88,8 @@ export function App() {
           <CancelRegistration onCancel={handleCancel} onSuccess={fetchStatus} />
         </div>
       </div>
+      <Toaster position="top-center" richColors dir="rtl" />
+
     </main>
   );
 }
