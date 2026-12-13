@@ -1,7 +1,7 @@
 import re
 from pydantic import BaseModel, ConfigDict,Field, field_validator
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from app.models import RegistrationStatus
 
 class RegisterRequest(BaseModel):

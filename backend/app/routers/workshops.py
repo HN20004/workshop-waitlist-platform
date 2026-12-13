@@ -10,6 +10,11 @@ from app.schemas import (
       WorkshopStatusResponse,
       BatchTokenRequest,
   )
+from app.services import (
+    get_workshop_status,
+    register_user_for_workshop,
+    cancel_registration,
+)
 
 
 router = APIRouter(prefix="/workshops", tags=["Workshops"])
