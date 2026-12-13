@@ -35,3 +35,6 @@ class WorkshopStatusResponse(BaseModel):
     confirmed_count: int
     waitlist_count: int
     is_full: bool
+
+class BatchTokenRequest(BaseModel):
+    tokens: List[str]
