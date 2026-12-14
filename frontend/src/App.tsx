@@ -95,7 +95,7 @@ export function App() {
               !notifiedTokensRef.current.has(localItem.token)
             ) {
               notifiedTokensRef.current.add(localItem.token);
-              toast.success(`تبریک! ظرفیت خالی شد و ثبت‌نام ${localItem.fullName} قطعی گردید.`);
+              toast.success(`تبریک! ظرفیت خالی شد و ثبت‌نام ${localItem.fullName} انجام شد.`);
             }
 
             return {
@@ -153,7 +153,7 @@ export function App() {
               if (currentServerStatus && currentServerStatus !== localItem.status) {
                 hasChanged = true;
                 if (localItem.status === 'WAITLIST' && currentServerStatus === 'CONFIRMED') {
-                  toast.success(`تبریک! ظرفیت خالی شد و ثبت‌نام ${localItem.fullName} قطعی گردید.`);
+                  toast.success(`تبریک! ظرفیت خالی شد و ثبت‌نام ${localItem.fullName} انجام شد.`);
                 }
                 return { ...localItem, status: currentServerStatus as 'CONFIRMED' | 'WAITLIST' };
               }

@@ -145,7 +145,7 @@ ${isWaitlist
             ? 'در حال بررسی و ارسال...'
             : isWaitlist
               ? 'رزرو جایگاه در صف انتظار'
-              : 'ثبت‌نام قطعی در کارگاه'}
+              : 'ثبت‌ نام در کارگاه'}
         </button>
       </form>
 
@@ -159,7 +159,7 @@ ${isWaitlist
                 : 'bg-amber-100 text-amber-800'
                 }`}
             >
-              {result.status === 'CONFIRMED' ? 'قطعی شده' : 'در صف انتظار'}
+              {result.status === 'CONFIRMED' ? 'ثبت نام موفق' : 'در صف انتظار'}
             </span>
           </div>
 

@@ -64,9 +64,9 @@ export const WorkshopStatusCard = ({ status, loading }: Props) => {
 
             <div className="flex items-center gap-2 text-sm text-indigo-100">
               {remaining > 0 ? (<>
-                            <Armchair size={17} />                
-                `فقط ${remaining.toLocaleString('fa-IR')} نفر ظرفیت باقی مانده!`
-                </>
+                <Armchair size={17} />
+                {`تنها ${remaining} نفر ظرفیت باقی مانده!`}
+              </>
               ) : (
                 <>
                   <Ticket size={17} />
