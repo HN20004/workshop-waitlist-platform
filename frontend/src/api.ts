@@ -31,3 +31,14 @@ export const cancelRegistration = async (
   );
   return response.data;
 };
+
+  export const fetchBatchRegistrationStatus = async (
+    tokens: string[]
+  ): Promise<RegistrationResponse[]> => {
+    if (!tokens.length) return [];
+    const response = await apiClient.post<RegistrationResponse[]>(
+      '/workshops/registrations/batch-status',
+      { tokens }
+    );
+    return response.data;
+  };

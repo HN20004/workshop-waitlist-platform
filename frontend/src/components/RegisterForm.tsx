@@ -6,9 +6,11 @@ import { toast } from 'sonner';
 interface Props {
   onRegister: (fullName: string, phone: string) => Promise<RegistrationResponse>;
   onSuccess: () => void;
+  isWaitlist?: boolean;
 }
 
-export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
+
+export const RegisterForm = ({ onRegister, onSuccess, isWaitlist = false }: Props) => {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,15 +36,6 @@ export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
     try {
       const res = await onRegister(fullName, cleanPhone);
       setResult(res);
-      const existing = JSON.parse(localStorage.getItem('my_registrations') || '[]');
-      const newEntry = {
-        token: res.cancellation_token,
-        fullName,
-        phone: cleanPhone,
-        status: res.status,
-        createdAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
-      };
-      localStorage.setItem('my_registrations', JSON.stringify([newEntry, ...existing]));
 
       toast.success(
         res.status === 'CONFIRMED'
@@ -103,9 +96,17 @@ export const RegisterForm = ({ onRegister, onSuccess }: Props) => {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl transition-colors disabled:opacity-50"
+          className={`w-full py-2.5 px-4 font-bold text-sm rounded-xl transition-colors disabled:opacity-50 ${
+            isWaitlist
+              ? 'bg-amber-600 hover:bg-amber-700 text-white'
+              : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+          }`}
         >
-          {loading ? 'در حال ثبت...' : 'ثبت درخواست'}
+          {loading
+            ? 'در حال بررسی و ارسال...'
+            : isWaitlist
+            ? 'رزرو جایگاه در صف انتظار'
+            : 'ثبت‌نام قطعی در کارگاه'}
         </button>
       </form>
 

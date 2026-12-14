@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getWorkshopStatus, registerUser, cancelRegistration } from '@/api';
+import { getWorkshopStatus, registerUser, cancelRegistration, fetchBatchRegistrationStatus } from '@/api';
 import type { WorkshopStatus, RegistrationResponse, LocalRegistration } from '@/types';
 import { WorkshopStatusCard } from '@/components/WorkshopStatusCard';
 import { RegisterForm } from '@/components/RegisterForm';
-import { CancelRegistration } from '@/components/CancelRegistration';
 import { toast, Toaster } from 'sonner';
 import { MyRegistrations } from './components/MyRegistrations';
 
@@ -58,9 +57,67 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const intervalId = setInterval(async () => {
+      // فقط توکن‌هایی که وضعیت لغوشده ندارند استعلام شوند
+      const activeTokens = myRegistrations
+        .filter((item) => item.status === 'CONFIRMED' || item.status === 'WAITLIST')
+        .map((item) => item.token);
+
+      if (activeTokens.length === 0) return;
+
+      try {
+        const serverStatuses = await fetchBatchRegistrationStatus(activeTokens);
+
+        // نگاشت بر اساس cancellation_token که از سرور می‌آید
+        const serverStatusMap = new Map(
+          serverStatuses.map((s) => [s.cancellation_token, s.status])
+        );
+
+        setMyRegistrations((prev) => {
+          let hasChanged = false;
+
+          const nextRegistrations = prev
+            .filter((localItem) => {
+              const currentServerStatus = serverStatusMap.get(localItem.token);
+              if (currentServerStatus === 'CANCELLED') {
+                hasChanged = true;
+                return false;
+              }
+              return true;
+            })
+            .map((localItem) => {
+              const currentServerStatus = serverStatusMap.get(localItem.token);
+              if (currentServerStatus && currentServerStatus !== localItem.status) {
+                hasChanged = true;
+                if (localItem.status === 'WAITLIST' && currentServerStatus === 'CONFIRMED') {
+                  toast.success(`تبریک! ظرفیت خالی شد و ثبت‌نام ${localItem.fullName} قطعی گردید.`);
+                }
+                return { ...localItem, status: currentServerStatus as 'CONFIRMED' | 'WAITLIST' };
+              }
+              return localItem;
+            });
+
+          if (hasChanged) {
+            localStorage.setItem('my_registrations', JSON.stringify(nextRegistrations));
+            fetchStatus();
+            return nextRegistrations;
+          }
+
+          return prev;
+        });
+      } catch {
+        return ""
+      }
+    }, 54000);
+
+    return () => clearInterval(intervalId);
+  }, [myRegistrations]);
+
+
   const handleRegister = async (fullName: string, phone: string): Promise<RegistrationResponse> => {
     const res = await registerUser(1, { full_name: fullName, phone });
-    
+
     const newEntry: LocalRegistration = {
       token: res.cancellation_token,
       fullName,
@@ -120,14 +177,22 @@ export function App() {
 
         <WorkshopStatusCard status={status} loading={loading} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <RegisterForm onRegister={handleRegister} onSuccess={fetchStatus} />
-          <CancelRegistration onCancel={handleCancel} onSuccess={fetchStatus} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5">
+            <RegisterForm
+              onRegister={handleRegister}
+              onSuccess={fetchStatus}
+             isWaitlist={status ? (status.capacity - status.confirmed_count <= 0) : false}
+            />
+          </div>
+          <div className="lg:col-span-7">
+            <MyRegistrations items={myRegistrations} onCancel={handleCancel} />
+          </div>
         </div>
       </div>
-        <MyRegistrations items={myRegistrations} onCancel={handleCancel} />
 
       <Toaster position="top-center" richColors dir="rtl" />
+
 
     </main>
   );

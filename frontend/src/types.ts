@@ -24,10 +24,11 @@ export interface RegistrationResponse {
   created_at: string;
 }
 
-export interface LocalRegistration {
-  token: string;
-  fullName: string;
-  phone: string;
-  status: RegistrationStatus;
-  createdAt: string;
-}
+  export interface LocalRegistration {
+    token: string;
+    fullName: string;
+    phone: string;
+    status: RegistrationStatus;
+    createdAt: string;
+    waitlistPosition?: number | null;
+  }
