@@ -1,10 +1,11 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { getWorkshopStatus, registerUser, cancelRegistration, fetchBatchRegistrationStatus } from '@/api';
 import type { WorkshopStatus, RegistrationResponse, LocalRegistration } from '@/types';
 import { WorkshopStatusCard } from '@/components/WorkshopStatusCard';
 import { RegisterForm } from '@/components/RegisterForm';
 import { toast, Toaster } from 'sonner';
 import { MyRegistrations } from './components/MyRegistrations';
+import { CalendarCheck } from 'lucide-react';
 
 export function App() {
   const [status, setStatus] = useState<WorkshopStatus | null>(null);
@@ -18,6 +19,8 @@ export function App() {
       return [];
     }
   });
+
+  const notifiedTokensRef = useRef<Set<string>>(new Set());
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -56,6 +59,65 @@ export function App() {
       isSubscribed = false;
     };
   }, []);
+
+  const syncTokensWithServer = useCallback(async () => {
+    const raw = localStorage.getItem('my_registrations');
+    const currentList: LocalRegistration[] = raw ? JSON.parse(raw) : [];
+
+    const activeTokens = currentList
+      .filter((item) => item.status === 'CONFIRMED' || item.status === 'WAITLIST')
+      .map((item) => item.token);
+
+    if (activeTokens.length === 0) return;
+
+    try {
+      const serverStatuses = await fetchBatchRegistrationStatus(activeTokens);
+      const serverStatusMap = new Map(
+        serverStatuses.map((s) => [s.cancellation_token, s])
+      );
+
+      setMyRegistrations((prev) => {
+        let hasChanged = false;
+
+        const nextRegistrations = prev.map((localItem) => {
+          const serverData = serverStatusMap.get(localItem.token);
+          if (!serverData) return localItem;
+
+          // بررسی ارتقا از صف به قطعی یا تغییر موقعیت صف
+          if (
+            serverData.status !== localItem.status ||
+            serverData.waitlist_position !== localItem.waitlistPosition
+          ) {
+            hasChanged = true;
+            if (
+              localItem.status === 'WAITLIST' &&
+              serverData.status === 'CONFIRMED' &&
+              !notifiedTokensRef.current.has(localItem.token)
+            ) {
+              notifiedTokensRef.current.add(localItem.token);
+              toast.success(`تبریک! ظرفیت خالی شد و ثبت‌نام ${localItem.fullName} قطعی گردید.`);
+            }
+
+            return {
+              ...localItem,
+              status: serverData.status as 'CONFIRMED' | 'WAITLIST',
+              waitlistPosition: serverData.waitlist_position,
+            };
+          }
+          return localItem;
+        });
+
+        if (hasChanged) {
+          localStorage.setItem('my_registrations', JSON.stringify(nextRegistrations));
+          return nextRegistrations;
+        }
+        return prev;
+      });
+    } catch (e) {
+      console.error('Failed to sync statuses', e);
+    }
+  }, []);
+
 
   useEffect(() => {
     const intervalId = setInterval(async () => {
@@ -109,7 +171,7 @@ export function App() {
       } catch {
         return ""
       }
-    }, 54000);
+    }, 5000);
 
     return () => clearInterval(intervalId);
   }, [myRegistrations]);
@@ -145,6 +207,7 @@ export function App() {
       });
       toast.success(name ? `ثبت‌نام ${name} لغو شد` : 'ثبت‌نام لغو شد');
       await fetchStatus();
+      await syncTokensWithServer();
     } catch {
       toast.error('خطا در لغو ثبت‌نام');
       throw new Error('Cancel failed');
@@ -152,18 +215,31 @@ export function App() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-100/70 p-4 md:p-8" dir="rtl">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="border-b border-slate-200 pb-4">
-          <h1 className="text-xl font-black text-slate-800">
-            سامانه مدیریت ثبت‌نام و صف انتظار باسلام
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            مدیریت خودکار ظرفیت کارگاه و صف انتظار نوبت‌دهی
-          </p>
-        </header>
+    <main className="min-h-screen bg-[#F5F6FA] px-4 py-6 md:px-8 md:py-10" dir="rtl">
+      <div className="max-w-6xl mx-auto space-y-7">
+        <header className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/20">
+              <CalendarCheck className="w-6 h-6 text-white" />
+            </div>
 
-        {error && (
+            <div>
+              <h1 className="text-lg font-extrabold text-slate-900">
+                مدیریت رویداد
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                سامانه ثبت‌نام و مدیریت ظرفیت باسلام
+              </p>
+            </div>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="text-xs font-medium text-slate-600">
+              اتصال به سامانه
+            </span>
+          </div>
+        </header>        {error && (
           <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl flex items-center justify-between">
             <span>{error}</span>
             <button
@@ -174,22 +250,24 @@ export function App() {
             </button>
           </div>
         )}
-
         <WorkshopStatusCard status={status} loading={loading} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+          <div className="lg:col-span-5 order-1">
             <RegisterForm
               onRegister={handleRegister}
               onSuccess={fetchStatus}
-             isWaitlist={status ? (status.capacity - status.confirmed_count <= 0) : false}
+              isWaitlist={status ? status.capacity - status.confirmed_count <= 0 : false}
             />
           </div>
-          <div className="lg:col-span-7">
-            <MyRegistrations items={myRegistrations} onCancel={handleCancel} />
+
+          <div className="lg:col-span-7 order-2">
+            <MyRegistrations
+              items={myRegistrations}
+              onCancel={handleCancel}
+            />
           </div>
-        </div>
-      </div>
+        </div>        </div>
 
       <Toaster position="top-center" richColors dir="rtl" />
 

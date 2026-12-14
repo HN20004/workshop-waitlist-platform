@@ -1,5 +1,11 @@
 import type { WorkshopStatus } from '@/types';
+import {
+  CalendarDays,
+  Video,
+  Armchair,
+  Ticket,
 
+} from 'lucide-react';
 interface Props {
   status: WorkshopStatus | null;
   loading: boolean;
@@ -18,42 +24,61 @@ export const WorkshopStatusCard = ({ status, loading }: Props) => {
   if (!status) return null;
 
   const remaining = Math.max(0, status.capacity - status.confirmed_count);
+  const waitlist = status.waitlist_count;
 
   return (
-    <div className="p-6 bg-white rounded-2xl shadow-sm border border-slate-200">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <span className="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-full">
-            کارگاه تخصصی باسلام
-          </span>
-          <h1 className="text-xl md:text-2xl font-black text-slate-800 mt-2">{status.title}</h1>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 mt-3 font-medium">
-            <span className="flex items-center gap-1.5">
-              <span>📅</span> چهارشنبه ۲۶ آذر • ساعت ۱۷:۰۰
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span>📍</span> آنلاین (اسکای‌روم باسلام)
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span>🎟️</span> ظرفیت کارگاه: {status.capacity} نفر
+    <section className="space-y-5">
+      {/* Event Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#252A62] p-6 md:p-9 text-white">
+        <div className="absolute -left-20 -top-20 w-64 h-64 bg-indigo-400/20 rounded-full blur-3xl" />
+        <div className="absolute right-1/2 bottom-0 w-64 h-64 bg-violet-500/10 rounded-full blur-3xl" />
+
+        <div className="relative z-10">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="text-xs font-semibold text-emerald-200">
+              {status.capacity > status.confirmed_count
+                ? 'ثبت‌نام در حال انجام است'
+                : 'ظرفیت تکمیل شده'}
             </span>
           </div>
-        </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          {remaining > 0 ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              {remaining <= 3 ? `تنها ${remaining} صندلی باقی‌مانده` : 'پذیرش فعال صندلی‌های اصلی'}
+          <h2 className="text-2xl md:text-3xl font-black mt-7">
+            {status.title}
+          </h2>
+
+          <p className="text-indigo-200 text-sm mt-2">
+            مدیریت هوشمند ثبت‌نام و ظرفیت کارگاه
+          </p>
+
+          <div className="flex flex-wrap gap-x-7 gap-y-4 mt-8 pt-6 border-t border-white/10">
+            <div className="flex items-center gap-2 text-sm text-indigo-100">
+              <CalendarDays size={17} />
+              چهارشنبه ۲۶ آذر · ساعت ۱۷:۰۰
             </div>
-          ) : (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-medium">
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-              ظرفیت اصلی تکمیل • پذیرش در لیست انتظار ({status.waitlist_count} نفر در نوبت)
+
+            <div className="flex items-center gap-2 text-sm text-indigo-100">
+              <Video size={17} />
+              آنلاین · اسکای‌روم
             </div>
-          )}
+
+            <div className="flex items-center gap-2 text-sm text-indigo-100">
+              {remaining > 0 ? (<>
+                            <Armchair size={17} />                
+                `فقط ${remaining.toLocaleString('fa-IR')} نفر ظرفیت باقی مانده!`
+                </>
+              ) : (
+                <>
+                  <Ticket size={17} />
+                  {waitlist > 0
+                    ? `ظرفیت تکمیل است؛ ${waitlist.toLocaleString('fa-IR')} نفر در صف انتظار هستند.`
+                    : 'ظرفیت تکمیل است؛ صف انتظار هست...'}
+                </>
+              )}
+            </div>          </div>
         </div>
-        </div>
-    </div>
+      </div>
+
+    </section>
   );
 };
