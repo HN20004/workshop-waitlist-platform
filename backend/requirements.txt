@@ -1,5 +1,6 @@
-httpx
-fastapi
-uvicorn[standard]
-pydantic
-sqlalchemy
+  fastapi
+  uvicorn[standard]
+  pydantic
+  sqlalchemy
+  pytest
+  httpx
